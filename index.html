@@ -1,1 +1,2127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>My Finance</title>
+    
+    <!-- إعدادات تشغيل التطبيق كتطبيق أصلي على الآيفون (iOS PWA) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="My Finance">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23059669'/><path fill='%23ffffff' d='M384 144H128c-26.5 0-48 21.5-48 48v160c0 26.5 21.5 48 48 48h256c26.5 0 48-21.5 48-48V192c0-26.5-21.5-48-48-48zm16 144h-48c-17.7 0-32-14.3-32-32s14.3-32 32-32h48v64z'/></svg>">
+    
+    <!-- تحميل خط Cairo العربي الاحترافي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        slate: {
+                            850: '#172033',
+                            900: '#0f172a',
+                            950: '#090d16'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 
+    <!-- تحميل مكتبة الأيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- تحميل مكتبة الرسوم البيانية Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-report, #printable-report * {
+                visibility: visible;
+            }
+            #printable-report {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        .glass-nav {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .safe-bottom-nav {
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+    <!-- شاشة قفل الحماية (PIN Lock Screen) -->
+    <div id="lock-screen" class="fixed inset-0 z-50 bg-slate-900 text-white flex flex-col items-center justify-center p-6 hidden">
+        <div class="w-20 h-20 rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/10">
+            <i class="ph-fill ph-shield-check text-4xl text-emerald-400"></i>
+        </div>
+        <h2 class="text-2xl font-bold mb-1">My Finance</h2>
+        <p id="lock-subtitle" class="text-slate-400 text-sm mb-8">أدخل رمز الحماية المكون من 4 أرقام للدخول</p>
+        
+        <div class="flex gap-4 mb-8" dir="ltr">
+            <div class="pin-dot w-4 h-4 rounded-full border-2 border-emerald-500 transition-all"></div>
+            <div class="pin-dot w-4 h-4 rounded-full border-2 border-emerald-500 transition-all"></div>
+            <div class="pin-dot w-4 h-4 rounded-full border-2 border-emerald-500 transition-all"></div>
+            <div class="pin-dot w-4 h-4 rounded-full border-2 border-emerald-500 transition-all"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 max-w-xs w-full" dir="ltr">
+            <button onclick="enterPin('1')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">1</button>
+            <button onclick="enterPin('2')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">2</button>
+            <button onclick="enterPin('3')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">3</button>
+            <button onclick="enterPin('4')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">4</button>
+            <button onclick="enterPin('5')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">5</button>
+            <button onclick="enterPin('6')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">6</button>
+            <button onclick="enterPin('7')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">7</button>
+            <button onclick="enterPin('8')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">8</button>
+            <button onclick="enterPin('9')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">9</button>
+            <button onclick="simulateBiometric()" class="h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 active:scale-95 flex items-center justify-center transition" title="Face ID / بصمة الإصبع">
+                <i class="ph ph-fingerprint text-3xl"></i>
+            </button>
+            <button onclick="enterPin('0')" class="h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-2xl font-bold transition">0</button>
+            <button onclick="clearPin()" class="h-16 rounded-2xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 active:scale-95 flex items-center justify-center transition">
+                <i class="ph ph-backspace text-2xl"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="sticky top-0 z-30 glass-nav bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800 px-4 py-3">
+        <div class="max-w-3xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                    <i class="ph-bold ph-wallet text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight leading-none text-slate-900 dark:text-white">My Finance</h1>
+                    <span id="current-month-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium">ديسمبر 2026</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button onclick="downloadStandaloneApp()" class="px-2.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 text-xs font-extrabold flex items-center gap-1 transition" title="تنزيل التطبيق على الهاتف">
+                    <i class="ph-bold ph-download-simple text-base"></i>
+                    <span class="hidden sm:inline">تنزيل</span>
+                </button>
+                <button onclick="openModal('notifications-modal')" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i class="ph ph-bell text-xl"></i>
+                    <span id="notif-badge" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+                </button>
+                <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i id="theme-icon" class="ph ph-moon text-xl"></i>
+                </button>
+                <button onclick="switchTab('settings')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i class="ph ph-gear text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية للمحتوى -->
+    <main class="max-w-3xl mx-auto px-4 pt-4 space-y-6">
+
+        <!-- 1. لوحة التحكم الرئيسية -->
+        <section id="tab-dashboard" class="tab-content space-y-5">
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-slate-900 via-slate-800 to-emerald-950 text-white p-6 shadow-xl">
+                <div class="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl"></div>
+                <div class="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-teal-500/10 blur-2xl"></div>
+                
+                <div class="relative z-10 flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-slate-300 text-xs font-medium mb-1 flex items-center gap-1.5">
+                            <i class="ph-fill ph-crown text-amber-400"></i>
+                            صافي رأس المال الحالي
+                        </p>
+                        <h2 id="dash-net-worth" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">0 <span class="text-base font-normal text-emerald-300">ج.م</span></h2>
+                    </div>
+                    <span id="dash-goal-badge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+                        0% من الهدف
+                    </span>
+                </div>
+
+                <div class="relative z-10 mb-5">
+                    <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+                        <span id="dash-primary-goal-name">الهدف: الوصول إلى 20,000 ج.م</span>
+                        <span id="dash-primary-goal-numbers">0 / 20,000 ج.م</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-700/70 rounded-full overflow-hidden">
+                        <div id="dash-goal-progress" class="h-full bg-gradient-to-l from-emerald-400 to-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="relative z-10 grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-center">
+                    <div>
+                        <p class="text-[11px] text-slate-400">النقدية المتاحة</p>
+                        <p id="dash-cash" class="text-sm font-bold text-white mt-0.5">0 ج.م</p>
+                    </div>
+                    <div class="border-x border-white/10">
+                        <p class="text-[11px] text-slate-400">إجمالي المدخرات</p>
+                        <p id="dash-savings-mini" class="text-sm font-bold text-emerald-300 mt-0.5">0 ج.م</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400">قيمة الاستثمارات</p>
+                        <p id="dash-invest-mini" class="text-sm font-bold text-sky-300 mt-0.5">0 ج.م</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">الدخل الشهري</span>
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <i class="ph-bold ph-arrow-down-left"></i>
+                        </div>
+                    </div>
+                    <p id="dash-income" class="text-lg font-extrabold text-slate-900 dark:text-white">0 ج.م</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">مصروفات الشهر</span>
+                        <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                            <i class="ph-bold ph-arrow-up-right"></i>
+                        </div>
+                    </div>
+                    <p id="dash-expenses" class="text-lg font-extrabold text-rose-600 dark:text-rose-400">0 ج.م</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">المتبقي من الراتب</span>
+                        <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <i class="ph-bold ph-coins"></i>
+                        </div>
+                    </div>
+                    <p id="dash-remaining" class="text-lg font-extrabold text-slate-900 dark:text-white">0 ج.م</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي المدخرات</span>
+                        <div class="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                            <i class="ph-bold ph-piggy-bank"></i>
+                        </div>
+                    </div>
+                    <p id="dash-savings" class="text-lg font-extrabold text-teal-600 dark:text-teal-400">0 ج.م</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">عائد الاستثمار</span>
+                        <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                            <i class="ph-bold ph-trend-up"></i>
+                        </div>
+                    </div>
+                    <p id="dash-invest-profit" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">+0 ج.م</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">أكثر بند إنفاقاً</span>
+                        <div class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                            <i class="ph-bold ph-fire"></i>
+                        </div>
+                    </div>
+                    <p id="dash-top-category" class="text-sm font-bold text-slate-900 dark:text-white truncate">لا يوجد بعد</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+                <button onclick="openTransactionModal('expense')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-rose-500 text-white shadow-md shadow-rose-500/20 active:scale-95 transition">
+                    <i class="ph-bold ph-minus-circle text-xl mb-1"></i>
+                    <span class="text-xs font-bold">مصروف</span>
+                </button>
+                <button onclick="openTransactionModal('income')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 active:scale-95 transition">
+                    <i class="ph-bold ph-plus-circle text-xl mb-1"></i>
+                    <span class="text-xs font-bold">دخل / راتب</span>
+                </button>
+                <button onclick="switchTab('savings')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+                    <i class="ph-bold ph-piggy-bank text-xl text-teal-500 mb-1"></i>
+                    <span class="text-xs font-bold">ادخار</span>
+                </button>
+                <button onclick="switchTab('budget')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+                    <i class="ph-bold ph-sliders text-xl text-amber-500 mb-1"></i>
+                    <span class="text-xs font-bold">الميزانية</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-chart-pie-slice text-rose-500"></i>
+                        توزيع المصروفات الشهرية
+                    </h3>
+                    <div class="relative h-52 flex items-center justify-center">
+                        <canvas id="expensesPieChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-chart-line-up text-emerald-500"></i>
+                        تطور صافي رأس المال شهرياً
+                    </h3>
+                    <div class="relative h-52">
+                        <canvas id="netWorthLineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">أحدث العمليات المالية</h3>
+                    <button onclick="switchTab('transactions')" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">عرض الكل</button>
+                </div>
+                <div id="recent-transactions-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- 2. تبويب المصروفات والدخل -->
+        <section id="tab-transactions" class="tab-content hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-xl font-extrabold">سجل المصروفات والدخل</h2>
+                <div class="flex gap-2">
+                    <button onclick="openTransactionModal('expense')" class="px-3.5 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-plus"></i> مصروف
+                    </button>
+                    <button onclick="openTransactionModal('income')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-plus"></i> دخل
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/70 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between">
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="setTxFilter('all')" class="tx-filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-emerald-600" data-filter="all">الكل</button>
+                    <button onclick="setTxFilter('expense')" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" data-filter="expense">المصروفات</button>
+                    <button onclick="setTxFilter('income')" class="tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" data-filter="income">الدخل</button>
+                </div>
+                <select id="tx-period-filter" onchange="renderTransactionsList()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl px-3 py-1.5 outline-none">
+                    <option value="month">هذا الشهر</option>
+                    <option value="week">آخر 7 أيام</option>
+                    <option value="today">اليوم</option>
+                    <option value="all">كل الأوقات</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200/50 dark:border-emerald-800/40">
+                    <span class="text-[11px] text-emerald-700 dark:text-emerald-400 block">إجمالي الدخل</span>
+                    <strong id="filter-total-income" class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">0 ج.م</strong>
+                </div>
+                <div class="bg-rose-50 dark:bg-rose-950/40 p-3 rounded-2xl border border-rose-200/50 dark:border-rose-800/40">
+                    <span class="text-[11px] text-rose-700 dark:text-rose-400 block">إجمالي المصروفات</span>
+                    <strong id="filter-total-expense" class="text-sm font-extrabold text-rose-700 dark:text-rose-300">0 ج.م</strong>
+                </div>
+                <div class="bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl">
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 block">أكثر بند صرفاً</span>
+                    <strong id="filter-top-cat" class="text-xs font-extrabold text-slate-800 dark:text-white truncate block">-</strong>
+                </div>
+            </div>
+
+            <div id="full-transactions-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- 3. تبويب الميزانية الشهرية -->
+        <section id="tab-budget" class="tab-content hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold">الميزانية الشهرية</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">مراقبة حدود الإنفاق والتنبيه قبل التجاوز</p>
+                </div>
+                <button onclick="openModal('edit-budget-modal')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+                    <i class="ph-bold ph-pencil-simple"></i> تعديل الحدود
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <span class="text-xs text-slate-500">إجمالي الميزانية المخصصة</span>
+                        <h3 id="budget-total-limit" class="text-2xl font-extrabold text-slate-900 dark:text-white">0 ج.م</h3>
+                    </div>
+                    <div class="text-left">
+                        <span class="text-xs text-slate-500">المصروف الفعلي</span>
+                        <p id="budget-total-spent" class="text-base font-bold text-rose-500">0 ج.م</p>
+                    </div>
+                </div>
+                <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="budget-total-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="budget-categories-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 4. تبويب الادخار والأهداف المالية -->
+        <section id="tab-savings" class="tab-content hidden space-y-6">
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold">صناديق الادخار</h2>
+                        <p class="text-xs text-slate-500">إجمالي المدخرات الصافية: <strong id="savings-page-total" class="text-teal-600 dark:text-teal-400">0 ج.م</strong></p>
+                    </div>
+                    <button onclick="openModal('new-saving-modal')" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-plus"></i> هدف ادخاري
+                    </button>
+                </div>
+
+                <div id="savings-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold">الأهداف المالية الاستراتيجية</h2>
+                        <p class="text-xs text-slate-500">متابعة الوصول لرأس المال المستهدف وصندوق الطوارئ</p>
+                    </div>
+                    <button onclick="openModal('new-goal-modal')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-target"></i> هدف جديد
+                    </button>
+                </div>
+
+                <div id="financial-goals-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- 5. تبويب الاستثمارات -->
+        <section id="tab-investments" class="tab-content hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold">المحفظة الاستثمارية</h2>
+                    <p class="text-xs text-slate-500">متابعة الأصول والعوائد الرأسمالية بدقة</p>
+                </div>
+                <button onclick="openModal('new-invest-modal')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                    <i class="ph-bold ph-plus"></i> استثمار جديد
+                </button>
+            </div>
+
+            <div class="bg-gradient-to-l from-indigo-900 to-slate-900 text-white p-5 rounded-3xl shadow-lg">
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div>
+                        <span class="text-[11px] text-indigo-200 block">رأس المال المستثمر</span>
+                        <strong id="inv-total-capital" class="text-base sm:text-lg font-extrabold">0 ج.م</strong>
+                    </div>
+                    <div class="border-x border-white/10">
+                        <span class="text-[11px] text-indigo-200 block">القيمة الحالية</span>
+                        <strong id="inv-total-current" class="text-base sm:text-lg font-extrabold text-sky-300">0 ج.م</strong>
+                    </div>
+                    <div>
+                        <span class="text-[11px] text-indigo-200 block">صافي الربح / الخسارة</span>
+                        <strong id="inv-total-pnl" class="text-base sm:text-lg font-extrabold text-emerald-400">+0 ج.م</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800">
+                <h3 class="text-xs font-bold text-slate-500 mb-3">توزيع المحفظة وتطور القيمة</h3>
+                <div class="h-44">
+                    <canvas id="investmentsChart"></canvas>
+                </div>
+            </div>
+
+            <div id="investments-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 6. تبويب التقارير والإحصائيات -->
+        <section id="tab-reports" class="tab-content hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-extrabold">التقارير والتحليلات المالية</h2>
+                    <p class="text-xs text-slate-500">مؤشرات الأداء المالي الشهرية والسنوية</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportToCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-file-xls"></i> Excel (CSV)
+                    </button>
+                    <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="ph-bold ph-printer"></i> طباعة / PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="printable-report" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">معدل الادخار الشهري</span>
+                        <strong id="rep-savings-rate" class="text-2xl font-extrabold text-teal-600 dark:text-teal-400">0%</strong>
+                        <p class="text-[11px] text-slate-400 mt-1">النسبة المثالية: 20% فأكثر</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">نمو رأس المال الشهري</span>
+                        <strong id="rep-wealth-growth" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">+0%</strong>
+                        <p class="text-[11px] text-slate-400 mt-1">مقارنة بالشهر السابق</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">متوسط الإنفاق اليومي</span>
+                        <strong id="rep-daily-avg" class="text-xl font-extrabold text-slate-800 dark:text-white">0 ج.م</strong>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">الالتزامات / الديون</span>
+                        <strong id="rep-liabilities" class="text-xl font-extrabold text-rose-500">0 ج.م</strong>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800">
+                    <h3 class="text-sm font-bold mb-4">مقارنة الدخل بالإنفاق الشهري</h3>
+                    <div class="h-60">
+                        <canvas id="incomeVsExpenseChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800">
+                    <h3 class="text-sm font-bold mb-3">تحليل المصروفات حسب التصنيف</h3>
+                    <div id="report-category-breakdown" class="space-y-2.5 text-sm"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. تبويب الإعدادات والأمان والنسخ الاحتياطي -->
+        <section id="tab-settings" class="tab-content hidden space-y-4">
+            <h2 class="text-xl font-extrabold">الإعدادات والأمان والبيانات</h2>
+
+            <div class="bg-gradient-to-l from-emerald-600 to-teal-700 text-white p-5 rounded-3xl shadow-lg space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-device-mobile text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold">تحميل التطبيق مباشرة على الآيفون</h3>
+                        <p class="text-xs text-emerald-100">احفظ نسخة كاملة تعمل من تطبيق "الملفات" بدون إنترنت</p>
+                    </div>
+                </div>
+                <button onclick="downloadStandaloneApp()" class="w-full py-3 rounded-2xl bg-white text-emerald-700 font-extrabold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-download-simple text-lg"></i> تنزيل ملف التطبيق (My-Finance.html)
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-4">
+                <h3 class="text-sm font-bold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                    <i class="ph-bold ph-lock-key"></i> الأمان والخصوصية
+                </h3>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-bold">قفل التطبيق برمز مرور (PIN)</p>
+                        <p class="text-xs text-slate-500">حماية بياناتك المالية عند فتح التطبيق</p>
+                    </div>
+                    <button id="toggle-pin-btn" onclick="setupPinPrompt()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                        تفعيل القفل
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-3">
+                <h3 class="text-sm font-bold flex items-center gap-2 text-rose-500">
+                    <i class="ph-bold ph-scales"></i> الالتزامات والديون (تُخصم من صافي رأس المال)
+                </h3>
+                <div class="flex gap-2">
+                    <input type="number" id="liabilities-input" placeholder="قيمة الالتزامات الحالية بالجنيه" class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+                    <button onclick="updateLiabilities()" class="px-4 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold">حفظ</button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-3">
+                <h3 class="text-sm font-bold flex items-center gap-2 text-indigo-500">
+                    <i class="ph-bold ph-database"></i> النسخ الاحتياطي وقاعدة البيانات
+                </h3>
+                <p class="text-xs text-slate-500">يتم حفظ جميع بياناتك محلياً على هاتفك وتعمل بدون إنترنت. يمكنك تصدير نسخة احتياطية كاملة أو استعادتها في أي وقت.</p>
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="backupData()" class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold flex items-center justify-center gap-2">
+                        <i class="ph-bold ph-download-simple text-base"></i> تنزيل نسخة احتياطية
+                    </button>
+                    <label class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph-bold ph-upload-simple text-base"></i> استعادة نسخة
+                        <input type="file" accept=".json" onchange="restoreData(event)" class="hidden">
+                    </label>
+                </div>
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                    <button onclick="loadDemoData()" class="text-xs font-bold text-emerald-600 hover:underline">إعادة تحميل البيانات التجريبية</button>
+                    <button onclick="confirmResetApp()" class="text-xs font-bold text-rose-500 hover:underline">مسح جميع البيانات</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- شريط التنقل السفلي للموبايل -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 glass-nav bg-white/90 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 px-2 pt-2 safe-bottom-nav no-print">
+        <div class="max-w-3xl mx-auto grid grid-cols-6 gap-1 text-center">
+            <button onclick="switchTab('dashboard')" class="nav-btn active flex flex-col items-center py-1 text-emerald-600 dark:text-emerald-400" data-tab="dashboard">
+                <i class="ph-fill ph-house text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">الرئيسية</span>
+            </button>
+            <button onclick="switchTab('transactions')" class="nav-btn flex flex-col items-center py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" data-tab="transactions">
+                <i class="ph ph-arrows-left-right text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">العمليات</span>
+            </button>
+            <button onclick="switchTab('budget')" class="nav-btn flex flex-col items-center py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" data-tab="budget">
+                <i class="ph ph-chart-donut text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">الميزانية</span>
+            </button>
+            <button onclick="switchTab('savings')" class="nav-btn flex flex-col items-center py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" data-tab="savings">
+                <i class="ph ph-piggy-bank text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">الادخار</span>
+            </button>
+            <button onclick="switchTab('investments')" class="nav-btn flex flex-col items-center py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" data-tab="investments">
+                <i class="ph ph-trend-up text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">الاستثمار</span>
+            </button>
+            <button onclick="switchTab('reports')" class="nav-btn flex flex-col items-center py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" data-tab="reports">
+                <i class="ph ph-file-text text-xl"></i>
+                <span class="text-[10px] font-bold mt-0.5">التقارير</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- النوافذ المنبثقة (MODALS) -->
+    <div id="transaction-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 id="tx-modal-title" class="text-lg font-extrabold">إضافة مصروف جديد</h3>
+                <button onclick="closeModal('transaction-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <form id="tx-form" onsubmit="saveTransaction(event)" class="space-y-4">
+                <input type="hidden" id="tx-id">
+                <input type="hidden" id="tx-type" value="expense">
+
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+                    <button type="button" id="btn-type-expense" onclick="setTxFormType('expense')" class="py-2 rounded-xl text-xs font-bold bg-rose-500 text-white transition">مصروف</button>
+                    <button type="button" id="btn-type-income" onclick="setTxFormType('income')" class="py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition">دخل / راتب</button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ (جنيه مصري)</label>
+                    <input type="number" step="0.01" inputmode="decimal" id="tx-amount" required placeholder="0.00" class="w-full text-2xl font-extrabold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 outline-none focus:border-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">التصنيف / البند</label>
+                    <select id="tx-category" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">التاريخ</label>
+                    <input type="date" id="tx-date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">ملاحظات (اختياري)</label>
+                    <input type="text" id="tx-note" placeholder="مثال: غداء مع الأصدقاء، فاتورة الإنترنت..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm outline-none">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition">
+                    حفظ العملية
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="edit-budget-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-extrabold">تحديد حدود الميزانية الشهرية</h3>
+                <button onclick="closeModal('edit-budget-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form id="budget-form" onsubmit="saveBudgetLimits(event)" class="space-y-3">
+                <div id="budget-inputs-container" class="space-y-3"></div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">حفظ الميزانية</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-saving-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-extrabold">إنشاء صندوق ادخار جديد</h3>
+                <button onclick="closeModal('new-saving-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form onsubmit="createSavingGoal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">اسم الصندوق الادخاري</label>
+                    <input type="text" id="sav-name" required placeholder="مثال: صندوق الطوارئ، شراء لابتوب..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ المستهدف (ج.م)</label>
+                    <input type="number" inputmode="decimal" id="sav-target" required placeholder="5000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ المدخر حالياً (ج.م)</label>
+                    <input type="number" inputmode="decimal" id="sav-initial" value="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-teal-600 text-white font-extrabold text-sm">إنشاء الصندوق</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="saving-tx-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 id="sav-tx-title" class="text-lg font-extrabold">إيداع في الادخار</h3>
+                <button onclick="closeModal('saving-tx-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form onsubmit="processSavingTransaction(event)" class="space-y-4">
+                <input type="hidden" id="sav-tx-id">
+                <input type="hidden" id="sav-tx-action">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ (ج.م)</label>
+                    <input type="number" inputmode="decimal" id="sav-tx-amount" required min="1" class="w-full text-xl font-extrabold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 outline-none">
+                </div>
+                <button type="submit" id="sav-tx-submit-btn" class="w-full py-3.5 rounded-2xl bg-teal-600 text-white font-extrabold text-sm">تأكيد</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-goal-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-extrabold">إضافة هدف مالي جديد</h3>
+                <button onclick="closeModal('new-goal-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form onsubmit="createFinancialGoal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">عنوان الهدف</label>
+                    <input type="text" id="goal-title" required placeholder="مثال: الوصول إلى رأس مال 20,000 جنيه" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">نوع القياس التلقائي</label>
+                    <select id="goal-metric" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                        <option value="net_worth">صافي رأس المال الإجمالي</option>
+                        <option value="savings">إجمالي المدخرات</option>
+                        <option value="investments">قيمة الاستثمارات</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ المستهدف</label>
+                        <input type="number" inputmode="decimal" id="goal-target" required placeholder="20000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">الموعد المستهدف</label>
+                        <input type="date" id="goal-deadline" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">حفظ الهدف</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-invest-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-extrabold">إضافة أصل استثماري جديد</h3>
+                <button onclick="closeModal('new-invest-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form onsubmit="createInvestment(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">اسم الاستثمار</label>
+                    <input type="text" id="inv-name" required placeholder="مثال: سبائك ذهب، صندوق استثمار، أسهم..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">نوع الاستثمار</label>
+                    <select id="inv-type" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                        <option value="ذهب">ذهب / معادن</option>
+                        <option value="صناديق استثمار">صناديق استثمار</option>
+                        <option value="أسهم">أسهم / بورصة</option>
+                        <option value="شهادات بنكية">شهادات ادخار / ودائع</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ المستثمر</label>
+                        <input type="number" inputmode="decimal" id="inv-invested" required placeholder="5000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">القيمة الحالية</label>
+                        <input type="number" inputmode="decimal" id="inv-current" required placeholder="5400" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">تاريخ الاستثمار</label>
+                    <input type="date" id="inv-date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">إضافة الاستثمار</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="update-invest-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 id="upd-inv-title" class="text-lg font-extrabold">تحديث الاستثمار</h3>
+                <button onclick="closeModal('update-invest-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <form onsubmit="submitInvestmentUpdate(event)" class="space-y-4">
+                <input type="hidden" id="upd-inv-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">إجمالي المبلغ المستثمر (بعد الإضافات/السحوبات)</label>
+                    <input type="number" step="0.01" inputmode="decimal" id="upd-inv-invested" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">القيمة السوقية الحالية</label>
+                    <input type="number" step="0.01" inputmode="decimal" id="upd-inv-current" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">تحديث الأرقام</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="notifications-modal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[80vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-extrabold flex items-center gap-2">
+                    <i class="ph-fill ph-bell-ringing text-amber-500"></i> التنبيهات الذكية
+                </h3>
+                <button onclick="closeModal('notifications-modal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div id="notifications-list" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <div id="custom-dialog" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4">
+            <div id="dialog-icon" class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 mx-auto flex items-center justify-center text-2xl">
+                <i class="ph-bold ph-info"></i>
+            </div>
+            <h3 id="dialog-title" class="text-lg font-extrabold">تنبيه</h3>
+            <p id="dialog-message" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"></p>
+            <input type="password" inputmode="numeric" id="dialog-input" maxlength="4" placeholder="****" class="hidden w-32 mx-auto text-center text-2xl tracking-widest font-bold bg-slate-100 dark:bg-slate-800 rounded-xl py-2 outline-none">
+            <div id="dialog-actions" class="flex gap-2 pt-2">
+                <button id="dialog-cancel-btn" onclick="closeCustomDialog()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+                <button id="dialog-confirm-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">حسناً</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i class="ph-fill ph-check-circle text-emerald-400 dark:text-emerald-600 text-base"></i>
+        <span id="toast-msg">تم الحفظ بنجاح</span>
+    </div>
+
+    <script>
+        const EXPENSE_CATEGORIES = [
+            { id: 'مواصلات', icon: 'ph-bus', color: '#f59e0b' },
+            { id: 'الأكل والشرب', icon: 'ph-hamburger', color: '#ef4444' },
+            { id: 'الترفيه', icon: 'ph-game-controller', color: '#ec4899' },
+            { id: 'مشتريات', icon: 'ph-shopping-bag', color: '#14b8a6' },
+            { id: 'الادخار', icon: 'ph-piggy-bank', color: '#0d9488' }
+        ];
+
+        const INCOME_CATEGORIES = [
+            { id: 'الراتب الشهري', icon: 'ph-briefcase', color: '#10b981' },
+            { id: 'عمل حر / إضافي', icon: 'ph-laptop', color: '#059669' },
+            { id: 'عوائد استثمارية', icon: 'ph-trend-up', color: '#0284c7' },
+            { id: 'مكافآت / هدايا', icon: 'ph-gift', color: '#f59e0b' }
+        ];
+
+        const DB_KEY = 'my_finance_db_v1';
+        let db = {
+            settings: {
+                darkMode: false,
+                pinCode: null,
+                liabilities: 0
+            },
+            transactions: [],
+            budgets: {},
+            savings: [],
+            investments: [],
+            goals: [],
+            wealthHistory: []
+        };
+
+        let currentTxFilter = 'all';
+        let enteredPinBuffer = '';
+        let charts = {};
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(DB_KEY);
+                if (raw) {
+                    db = JSON.parse(raw);
+                    if (!db.settings) db.settings = { darkMode: false, pinCode: null, liabilities: 0 };
+                    if (!db.transactions) db.transactions = [];
+                    if (!db.budgets) db.budgets = {};
+                    if (!db.savings) db.savings = [];
+                    if (!db.investments) db.investments = [];
+                    if (!db.goals) db.goals = [];
+                    if (!db.wealthHistory) db.wealthHistory = [];
+                } else {
+                    seedInitialDemoData();
+                }
+            } catch (e) {
+                console.error('Database load error:', e);
+                seedInitialDemoData();
+            }
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(DB_KEY, JSON.stringify(db));
+                refreshAllUI();
+            } catch (e) {
+                console.error('Database save error:', e);
+                showToast('حدث خطأ أثناء حفظ البيانات');
+            }
+        }
+
+        function seedInitialDemoData() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            const currentMonthPrefix = `${yyyy}-${mm}`;
+
+            db = {
+                settings: {
+                    darkMode: false,
+                    pinCode: null,
+                    liabilities: 0
+                },
+                transactions: [
+                    { id: 'tx_1', type: 'income', amount: 8500, category: 'الراتب الشهري', date: `${currentMonthPrefix}-01`, note: 'راتب الشهر الأساسي' },
+                    { id: 'tx_2', type: 'expense', amount: 180, category: 'مواصلات', date: `${currentMonthPrefix}-03`, note: 'شحن كارت المترو ومواصلات' },
+                    { id: 'tx_3', type: 'expense', amount: 420, category: 'الأكل والشرب', date: `${currentMonthPrefix}-05`, note: 'مقاضي الأسبوع' },
+                    { id: 'tx_4', type: 'expense', amount: 150, category: 'الترفيه', date: `${currentMonthPrefix}-07`, note: 'خروجة نهاية الأسبوع' },
+                    { id: 'tx_5', type: 'expense', amount: 290, category: 'مشتريات', date: `${currentMonthPrefix}-${dd}`, note: 'مستلزمات شخصية' }
+                ],
+                budgets: {
+                    'مواصلات': 300,
+                    'الأكل والشرب': 600,
+                    'الترفيه': 300,
+                    'مشتريات': 400,
+                    'الادخار': 1200
+                },
+                savings: [
+                    { id: 'sav_1', name: 'صندوق الطوارئ', target: 10000, deposited: 4500, withdrawn: 300 },
+                    { id: 'sav_2', name: 'تطوير المهارات وشراء أجهزة', target: 6000, deposited: 2000, withdrawn: 0 }
+                ],
+                investments: [
+                    { id: 'inv_1', name: 'سبائك ذهب عيار 24', type: 'ذهب', invested: 6000, currentValue: 6850, date: `${yyyy}-08-15` },
+                    { id: 'inv_2', name: 'صندوق استثمار نقدي', type: 'صناديق استثمار', invested: 3000, currentValue: 3320, date: `${yyyy}-10-01` }
+                ],
+                goals: [
+                    { id: 'goal_1', title: 'الوصول إلى رأس مال 20,000 جنيه', metric: 'net_worth', target: 20000, deadline: `${yyyy + 1}-06-30` },
+                    { id: 'goal_2', title: 'توفير صندوق طوارئ 10,000 جنيه', metric: 'savings', target: 10000, deadline: `${yyyy + 1}-03-31` }
+                ],
+                wealthHistory: [
+                    { month: 'يوليو', value: 14200 },
+                    { month: 'أغسطس', value: 15800 },
+                    { month: 'سبتمبر', value: 17100 },
+                    { month: 'أكتوبر', value: 18900 },
+                    { month: 'نوفمبر', value: 21100 }
+                ]
+            };
+            saveDatabase();
+        }
+
+        function calculateFinancialMetrics() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            const monthTxs = db.transactions.filter(t => {
+                const d = new Date(t.date);
+                return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+            });
+
+            const monthlyIncome = monthTxs
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+
+            const monthlyExpenses = monthTxs
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+
+            const remainingSalary = monthlyIncome - monthlyExpenses;
+
+            const totalAllIncome = db.transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const totalAllExpenses = db.transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const cashAvailable = totalAllIncome - totalAllExpenses;
+
+            const totalSavings = db.savings.reduce((sum, s) => {
+                return sum + (Number(s.deposited) - Number(s.withdrawn || 0));
+            }, 0);
+
+            const totalInvested = db.investments.reduce((sum, inv) => sum + Number(inv.invested), 0);
+            const currentInvestmentsValue = db.investments.reduce((sum, inv) => sum + Number(inv.currentValue), 0);
+            const investmentProfit = currentInvestmentsValue - totalInvested;
+
+            const liabilities = Number(db.settings.liabilities || 0);
+            const netWorth = cashAvailable + totalSavings + currentInvestmentsValue - liabilities;
+
+            const categorySpending = {};
+            monthTxs.filter(t => t.type === 'expense').forEach(t => {
+                categorySpending[t.category] = (categorySpending[t.category] || 0) + Number(t.amount);
+            });
+
+            let topCategory = 'لا يوجد بعد';
+            let maxSpent = 0;
+            Object.entries(categorySpending).forEach(([cat, val]) => {
+                if (val > maxSpent) {
+                    maxSpent = val;
+                    topCategory = `${cat} (${formatMoney(val)})`;
+                }
+            });
+
+            const savingsRate = monthlyIncome > 0 ? Math.max(0, Math.round(((monthlyIncome - monthlyExpenses) / monthlyIncome) * 100)) : 0;
+
+            return {
+                monthlyIncome,
+                monthlyExpenses,
+                remainingSalary,
+                cashAvailable,
+                totalSavings,
+                totalInvested,
+                currentInvestmentsValue,
+                investmentProfit,
+                liabilities,
+                netWorth,
+                categorySpending,
+                topCategory,
+                savingsRate
+            };
+        }
+
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 }) + ' ج.م';
+        }
+
+        function refreshAllUI() {
+            const m = calculateFinancialMetrics();
+
+            document.getElementById('dash-net-worth').innerHTML = `${Number(m.netWorth).toLocaleString('ar-EG')} <span class="text-base font-normal text-emerald-300">ج.م</span>`;
+            document.getElementById('dash-cash').textContent = formatMoney(m.cashAvailable);
+            document.getElementById('dash-savings-mini').textContent = formatMoney(m.totalSavings);
+            document.getElementById('dash-invest-mini').textContent = formatMoney(m.currentInvestmentsValue);
+
+            document.getElementById('dash-income').textContent = formatMoney(m.monthlyIncome);
+            document.getElementById('dash-expenses').textContent = formatMoney(m.monthlyExpenses);
+            
+            const remEl = document.getElementById('dash-remaining');
+            remEl.textContent = formatMoney(m.remainingSalary);
+            remEl.className = `text-lg font-extrabold ${m.remainingSalary >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-500'}`;
+
+            document.getElementById('dash-savings').textContent = formatMoney(m.totalSavings);
+            
+            const pnlEl = document.getElementById('dash-invest-profit');
+            const pnlSign = m.investmentProfit >= 0 ? '+' : '';
+            pnlEl.textContent = `${pnlSign}${formatMoney(m.investmentProfit)}`;
+            pnlEl.className = `text-lg font-extrabold ${m.investmentProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`;
+
+            document.getElementById('dash-top-category').textContent = m.topCategory;
+
+            const primaryGoal = db.goals[0];
+            if (primaryGoal) {
+                const currentMetricVal = getGoalCurrentValue(primaryGoal, m);
+                const pct = Math.min(100, Math.max(0, Math.round((currentMetricVal / primaryGoal.target) * 100)));
+                document.getElementById('dash-primary-goal-name').textContent = `الهدف: ${primaryGoal.title}`;
+                document.getElementById('dash-primary-goal-numbers').textContent = `${formatMoney(currentMetricVal)} / ${formatMoney(primaryGoal.target)}`;
+                document.getElementById('dash-goal-progress').style.width = `${pct}%`;
+                document.getElementById('dash-goal-badge').textContent = `${pct}% من الهدف`;
+            }
+
+            renderRecentTransactions();
+            renderTransactionsList();
+            renderBudgetUI(m);
+            renderSavingsAndGoalsUI(m);
+            renderInvestmentsUI(m);
+            renderReportsUI(m);
+            renderNotifications(m);
+            updateCharts(m);
+
+            document.getElementById('liabilities-input').value = m.liabilities || '';
+            const pinBtn = document.getElementById('toggle-pin-btn');
+            pinBtn.textContent = db.settings.pinCode ? 'إلغاء / تغيير القفل' : 'تفعيل القفل';
+        }
+
+        function getGoalCurrentValue(goal, m) {
+            if (goal.metric === 'net_worth') return m.netWorth;
+            if (goal.metric === 'savings') return m.totalSavings;
+            if (goal.metric === 'investments') return m.currentInvestmentsValue;
+            return 0;
+        }
+
+        function renderRecentTransactions() {
+            const container = document.getElementById('recent-transactions-list');
+            const sorted = [...db.transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">لا توجد عمليات مسجلة بعد</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(tx => createTransactionRowHTML(tx, false)).join('');
+        }
+
+        function setTxFilter(filter) {
+            currentTxFilter = filter;
+            document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'tx-filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-emerald-600';
+                } else {
+                    btn.className = 'tx-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                }
+            });
+            renderTransactionsList();
+        }
+
+        function renderTransactionsList() {
+            const period = document.getElementById('tx-period-filter').value;
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+
+            let filtered = db.transactions.filter(tx => {
+                if (currentTxFilter !== 'all' && tx.type !== currentTxFilter) return false;
+                
+                const txDate = new Date(tx.date);
+                if (period === 'today') return tx.date === todayStr;
+                if (period === 'week') {
+                    const weekAgo = new Date();
+                    weekAgo.setDate(now.getDate() - 7);
+                    return txDate >= weekAgo;
+                }
+                if (period === 'month') {
+                    return txDate.getMonth() === now.getMonth() && txDate.getFullYear() === now.getFullYear();
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const inc = filtered.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+            const exp = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+            document.getElementById('filter-total-income').textContent = formatMoney(inc);
+            document.getElementById('filter-total-expense').textContent = formatMoney(exp);
+
+            const catMap = {};
+            filtered.filter(t => t.type === 'expense').forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
+            });
+            let topCat = '-';
+            let maxV = 0;
+            Object.entries(catMap).forEach(([k, v]) => { if (v > maxV) { maxV = v; topCat = k; } });
+            document.getElementById('filter-top-cat').textContent = topCat;
+
+            const container = document.getElementById('full-transactions-list');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-xs text-slate-400">لا توجد عمليات مطابقة للبحث</div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(tx => createTransactionRowHTML(tx, true)).join('');
+        }
+
+        function createTransactionRowHTML(tx, showActions) {
+            const isExpense = tx.type === 'expense';
+            const catList = isExpense ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+            const catObj = catList.find(c => c.id === tx.category) || { icon: 'ph-tag', color: '#64748b' };
+
+            return `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 shadow-sm">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style="background-color: ${catObj.color}18; color: ${catObj.color}">
+                            <i class="ph-bold ${catObj.icon} text-lg"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${tx.category}</p>
+                            <p class="text-[11px] text-slate-400 truncate">${tx.note ? tx.note + ' • ' : ''}${tx.date}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-sm font-extrabold ${isExpense ? 'text-rose-500' : 'text-emerald-500'}">
+                            ${isExpense ? '-' : '+'}${formatMoney(tx.amount)}
+                        </span>
+                        ${showActions ? `
+                            <button onclick="editTransaction('${tx.id}')" class="p-1.5 text-slate-400 hover:text-indigo-500"><i class="ph ph-pencil-simple"></i></button>
+                            <button onclick="deleteTransaction('${tx.id}')" class="p-1.5 text-slate-400 hover:text-rose-500"><i class="ph ph-trash"></i></button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBudgetUI(m) {
+            const container = document.getElementById('budget-categories-list');
+            const inputsContainer = document.getElementById('budget-inputs-container');
+            
+            let totalLimit = 0;
+            let totalSpentInBudgeted = 0;
+            let html = '';
+            let inputsHtml = '';
+
+            EXPENSE_CATEGORIES.forEach(cat => {
+                const limit = Number(db.budgets[cat.id] || 0);
+                const spent = Number(m.categorySpending[cat.id] || 0);
+                totalLimit += limit;
+                totalSpentInBudgeted += spent;
+
+                const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+                const isOver = limit > 0 && spent > limit;
+                const isNear = limit > 0 && spent >= limit * 0.8 && !isOver;
+
+                let barColor = 'bg-emerald-500';
+                let statusBadge = '';
+                if (isOver) {
+                    barColor = 'bg-rose-500';
+                    statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">تجاوزت الميزانية!</span>`;
+                } else if (isNear) {
+                    barColor = 'bg-amber-500';
+                    statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">اقتربت من الحد (${pct}%)</span>`;
+                }
+
+                html += `
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border ${isOver ? 'border-rose-500/50' : 'border-slate-200/70 dark:border-slate-800'} space-y-2">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background-color: ${cat.color}20; color: ${cat.color}">
+                                    <i class="ph-bold ${cat.icon}"></i>
+                                </div>
+                                <span class="text-sm font-bold">${cat.id}</span>
+                                ${statusBadge}
+                            </div>
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <strong class="${isOver ? 'text-rose-500' : ''}">${formatMoney(spent)}</strong> / ${formatMoney(limit)}
+                            </span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+
+                inputsHtml += `
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="text-xs font-bold flex items-center gap-2">
+                            <i class="ph-bold ${cat.icon}" style="color: ${cat.color}"></i> ${cat.id}
+                        </label>
+                        <input type="number" inputmode="decimal" name="budget_${cat.id}" value="${limit}" class="w-28 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-left outline-none">
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            inputsContainer.innerHTML = inputsHtml;
+
+            document.getElementById('budget-total-limit').textContent = formatMoney(totalLimit);
+            document.getElementById('budget-total-spent').textContent = formatMoney(totalSpentInBudgeted);
+            const totalPct = totalLimit > 0 ? Math.min(100, Math.round((totalSpentInBudgeted / totalLimit) * 100)) : 0;
+            const totalBar = document.getElementById('budget-total-bar');
+            totalBar.style.width = `${totalPct}%`;
+            totalBar.className = `h-full transition-all duration-500 ${totalSpentInBudgeted > totalLimit ? 'bg-rose-500' : 'bg-emerald-500'}`;
+        }
+
+        function renderSavingsAndGoalsUI(m) {
+            document.getElementById('savings-page-total').textContent = formatMoney(m.totalSavings);
+            const savContainer = document.getElementById('savings-list');
+
+            if (db.savings.length === 0) {
+                savContainer.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-4">لا توجد صناديق ادخار حالياً</p>`;
+            } else {
+                savContainer.innerHTML = db.savings.map(s => {
+                    const balance = Number(s.deposited) - Number(s.withdrawn || 0);
+                    const pct = s.target > 0 ? Math.min(100, Math.round((balance / s.target) * 100)) : 0;
+                    return `
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-3">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-sm font-extrabold">${s.name}</h4>
+                                    <p class="text-xs text-slate-400 mt-0.5">الهدف: ${formatMoney(s.target)}</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 text-xs font-extrabold">${pct}%</span>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-teal-600 dark:text-teal-400">${formatMoney(balance)}</span>
+                                    <span class="text-slate-400">متبقي ${formatMoney(Math.max(0, s.target - balance))}</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-teal-500 rounded-full transition-all" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="openSavingTxModal('${s.id}', 'deposit')" class="flex-1 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center justify-center gap-1">
+                                    <i class="ph-bold ph-plus"></i> إيداع
+                                </button>
+                                <button onclick="openSavingTxModal('${s.id}', 'withdraw')" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-1">
+                                    <i class="ph-bold ph-minus"></i> سحب
+                                </button>
+                                <button onclick="deleteSaving('${s.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500">
+                                    <i class="ph ph-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const goalsContainer = document.getElementById('financial-goals-list');
+            if (db.goals.length === 0) {
+                goalsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">أضف أهدافك المالية لمتابعة تقدمك تلقائياً</p>`;
+            } else {
+                goalsContainer.innerHTML = db.goals.map(g => {
+                    const currentVal = getGoalCurrentValue(g, m);
+                    const pct = g.target > 0 ? Math.min(100, Math.round((currentVal / g.target) * 100)) : 0;
+                    const daysLeft = Math.ceil((new Date(g.deadline) - new Date()) / (1000 * 60 * 60 * 24));
+                    const timeText = daysLeft > 0 ? `متبقي ${daysLeft} يوم` : 'انتهى الموعد المستهدف';
+
+                    return `
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-sm font-extrabold flex items-center gap-1.5">
+                                        <i class="ph-fill ph-flag-checkered text-indigo-500"></i> ${g.title}
+                                    </h4>
+                                    <span class="text-[11px] text-slate-400">${timeText} (${g.deadline})</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${pct}%</span>
+                                    <button onclick="deleteGoal('${g.id}')" class="text-slate-400 hover:text-rose-500"><i class="ph ph-trash"></i></button>
+                                </div>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-indigo-600 rounded-full transition-all" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-500">
+                                <span>المتحقق: <strong>${formatMoney(currentVal)}</strong></span>
+                                <span>المستهدف: <strong>${formatMoney(g.target)}</strong></span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderInvestmentsUI(m) {
+            document.getElementById('inv-total-capital').textContent = formatMoney(m.totalInvested);
+            document.getElementById('inv-total-current').textContent = formatMoney(m.currentInvestmentsValue);
+            
+            const pnlEl = document.getElementById('inv-total-pnl');
+            const roiPct = m.totalInvested > 0 ? ((m.investmentProfit / m.totalInvested) * 100).toFixed(1) : 0;
+            const sign = m.investmentProfit >= 0 ? '+' : '';
+            pnlEl.textContent = `${sign}${formatMoney(m.investmentProfit)} (${sign}${roiPct}%)`;
+            pnlEl.className = `text-base sm:text-lg font-extrabold ${m.investmentProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const container = document.getElementById('investments-list');
+            if (db.investments.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد استثمارات مسجلة حالياً</p>`;
+                return;
+            }
+
+            container.innerHTML = db.investments.map(inv => {
+                const pnl = Number(inv.currentValue) - Number(inv.invested);
+                const pct = inv.invested > 0 ? ((pnl / inv.invested) * 100).toFixed(1) : 0;
+                const isProfit = pnl >= 0;
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="text-sm font-extrabold">${inv.name}</h4>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">${inv.type}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">المستثمر: ${formatMoney(inv.invested)} • التاريخ: ${inv.date}</p>
+                            <p class="text-xs font-bold mt-1">
+                                القيمة الحالية: <span class="text-slate-900 dark:text-white">${formatMoney(inv.currentValue)}</span>
+                                <span class="mr-2 ${isProfit ? 'text-emerald-500' : 'text-rose-500'}">(${isProfit ? '+' : ''}${formatMoney(pnl)} / ${isProfit ? '+' : ''}${pct}%)</span>
+                            </p>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <button onclick="openUpdateInvestmentModal('${inv.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-bold">تحديث</button>
+                            <button onclick="deleteInvestment('${inv.id}')" class="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-500 text-xs">حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderReportsUI(m) {
+            document.getElementById('rep-savings-rate').textContent = `${m.savingsRate}%`;
+            
+            const lastHistory = db.wealthHistory[db.wealthHistory.length - 1];
+            const prevWealth = lastHistory ? lastHistory.value : m.netWorth;
+            const growthPct = prevWealth > 0 ? (((m.netWorth - prevWealth) / prevWealth) * 100).toFixed(1) : 0;
+            document.getElementById('rep-wealth-growth').textContent = `${growthPct >= 0 ? '+' : ''}${growthPct}%`;
+
+            const dayOfMonth = Math.max(1, new Date().getDate());
+            document.getElementById('rep-daily-avg').textContent = formatMoney(m.monthlyExpenses / dayOfMonth);
+            document.getElementById('rep-liabilities').textContent = formatMoney(m.liabilities);
+
+            const breakdownEl = document.getElementById('report-category-breakdown');
+            const entries = Object.entries(m.categorySpending).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0) {
+                breakdownEl.innerHTML = `<p class="text-xs text-slate-400">لا توجد مصروفات مسجلة هذا الشهر</p>`;
+            } else {
+                breakdownEl.innerHTML = entries.map(([cat, val]) => {
+                    const share = m.monthlyExpenses > 0 ? Math.round((val / m.monthlyExpenses) * 100) : 0;
+                    return `
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-none">
+                            <span class="font-bold">${cat}</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs text-slate-400">${share}%</span>
+                                <strong class="text-rose-500">${formatMoney(val)}</strong>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderNotifications(m) {
+            const list = [];
+
+            Object.entries(db.budgets).forEach(([cat, limit]) => {
+                const spent = m.categorySpending[cat] || 0;
+                if (limit > 0 && spent > limit) {
+                    list.push({
+                        type: 'danger',
+                        icon: 'ph-warning-circle',
+                        title: `تجاوز ميزانية ${cat}`,
+                        desc: `أنفقت ${formatMoney(spent)} من أصل ${formatMoney(limit)} المخصصة لهذا البند.`
+                    });
+                } else if (limit > 0 && spent >= limit * 0.8) {
+                    list.push({
+                        type: 'warning',
+                        icon: 'ph-warning',
+                        title: `اقتراب من حد ميزانية ${cat}`,
+                        desc: `استهلكت ${Math.round((spent / limit) * 100)}% من ميزانية ${cat}.`
+                    });
+                }
+            });
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const loggedToday = db.transactions.some(t => t.date === todayStr);
+            if (!loggedToday) {
+                list.push({
+                    type: 'info',
+                    icon: 'ph-pencil-line',
+                    title: 'تذكير يومي بتسجيل المصروفات',
+                    desc: 'لم تقم بتسجيل أي مصروفات اليوم. حافظ على دقة متابعتك المالية!'
+                });
+            }
+
+            if (m.monthlyIncome === 0) {
+                list.push({
+                    type: 'info',
+                    icon: 'ph-money',
+                    title: 'تسجيل الراتب الشهري',
+                    desc: 'لا تنسَ إضافة راتبك الشهري لحساب المتبقي ومعدل الادخار بدقة.'
+                });
+            }
+
+            list.push({
+                type: 'success',
+                icon: 'ph-piggy-bank',
+                title: 'تذكير بأهداف الادخار',
+                desc: `إجمالي مدخراتك الحالية ${formatMoney(m.totalSavings)}. استمر في التقدم نحو أهدافك!`
+            });
+
+            const badge = document.getElementById('notif-badge');
+            if (list.some(n => n.type === 'danger' || n.type === 'warning')) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            const colors = {
+                danger: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
+                warning: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                info: 'bg-sky-500/10 text-sky-500 border-sky-500/20',
+                success: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+            };
+
+            document.getElementById('notifications-list').innerHTML = list.map(n => `
+                <div class="p-3.5 rounded-2xl border ${colors[n.type]} flex items-start gap-3">
+                    <i class="ph-fill ${n.icon} text-xl shrink-0 mt-0.5"></i>
+                    <div>
+                        <h4 class="text-xs font-extrabold">${n.title}</h4>
+                        <p class="text-[11px] opacity-85 mt-0.5 leading-relaxed">${n.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateCharts(m) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
+            const pieCtx = document.getElementById('expensesPieChart').getContext('2d');
+            const expLabels = Object.keys(m.categorySpending);
+            const expData = Object.values(m.categorySpending);
+            const expColors = expLabels.map(lbl => {
+                const found = EXPENSE_CATEGORIES.find(c => c.id === lbl);
+                return found ? found.color : '#64748b';
+            });
+
+            if (charts.pie) charts.pie.destroy();
+            charts.pie = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: expLabels.length ? expLabels : ['لا توجد مصروفات'],
+                    datasets: [{
+                        data: expData.length ? expData : [1],
+                        backgroundColor: expData.length ? expColors : ['#e2e8f0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textColor, font: { family: 'Cairo', size: 11 }, boxWidth: 10 }
+                        }
+                    }
+                }
+            });
+
+            const lineCtx = document.getElementById('netWorthLineChart').getContext('2d');
+            const historyLabels = [...db.wealthHistory.map(h => h.month), 'الحالي'];
+            const historyValues = [...db.wealthHistory.map(h => h.value), m.netWorth];
+
+            if (charts.line) charts.line.destroy();
+            charts.line = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: historyLabels,
+                    datasets: [{
+                        label: 'صافي رأس المال',
+                        data: historyValues,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#10b981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Cairo', size: 10 } } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'Cairo', size: 10 } } }
+                    }
+                }
+            });
+
+            const invCtx = document.getElementById('investmentsChart').getContext('2d');
+            if (charts.inv) charts.inv.destroy();
+            charts.inv = new Chart(invCtx, {
+                type: 'bar',
+                data: {
+                    labels: db.investments.map(i => i.name),
+                    datasets: [
+                        { label: 'المبلغ المستثمر', data: db.investments.map(i => i.invested), backgroundColor: '#6366f1', borderRadius: 6 },
+                        { label: 'القيمة الحالية', data: db.investments.map(i => i.currentValue), backgroundColor: '#10b981', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor, font: { family: 'Cairo', size: 10 } } } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Cairo', size: 10 } } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'Cairo', size: 10 } } }
+                    }
+                }
+            });
+
+            const repCtx = document.getElementById('incomeVsExpenseChart').getContext('2d');
+            if (charts.rep) charts.rep.destroy();
+            charts.rep = new Chart(repCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['الدخل الشهري', 'المصروفات', 'المتبقي', 'المدخرات'],
+                    datasets: [{
+                        data: [m.monthlyIncome, m.monthlyExpenses, Math.max(0, m.remainingSalary), m.totalSavings],
+                        backgroundColor: ['#10b981', '#f43f5e', '#f59e0b', '#0d9488'],
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Cairo', size: 11 } } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'Cairo', size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function openTransactionModal(type = 'expense') {
+            document.getElementById('tx-id').value = '';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-note').value = '';
+            document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+            setTxFormType(type);
+            openModal('transaction-modal');
+        }
+
+        function setTxFormType(type) {
+            document.getElementById('tx-type').value = type;
+            const isExp = type === 'expense';
+            document.getElementById('tx-modal-title').textContent = isExp ? 'إضافة مصروف جديد' : 'إضافة دخل / راتب';
+            
+            document.getElementById('btn-type-expense').className = isExp 
+                ? 'py-2 rounded-xl text-xs font-bold bg-rose-500 text-white transition' 
+                : 'py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition';
+            
+            document.getElementById('btn-type-income').className = !isExp 
+                ? 'py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition' 
+                : 'py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition';
+
+            const cats = isExp ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+            document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${c.id}">${c.id}</option>`).join('');
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const id = document.getElementById('tx-id').value;
+            const type = document.getElementById('tx-type').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const category = document.getElementById('tx-category').value;
+            const date = document.getElementById('tx-date').value;
+            const note = document.getElementById('tx-note').value.trim();
+
+            if (!amount || amount <= 0) return;
+
+            if (id) {
+                const idx = db.transactions.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    db.transactions[idx] = { id, type, amount, category, date, note };
+                }
+                showToast('تم تعديل العملية بنجاح');
+            } else {
+                db.transactions.push({
+                    id: 'tx_' + Date.now(),
+                    type,
+                    amount,
+                    category,
+                    date,
+                    note
+                });
+
+                // إضافة المبلغ تلقائياً إلى الادخار عند اختيار تصنيف "الادخار"
+                if (type === 'expense' && category === 'الادخار') {
+                    if (!db.savings || db.savings.length === 0) {
+                        db.savings = [{
+                            id: 'sav_' + Date.now(),
+                            name: 'صندوق الادخار الرئيسي',
+                            target: 10000,
+                            deposited: amount,
+                            withdrawn: 0
+                        }];
+                    } else {
+                        db.savings[0].deposited = (Number(db.savings[0].deposited) || 0) + amount;
+                    }
+                    showToast('تم تسجيل الادخار وإضافته تلقائياً لصندوق الادخار');
+                } else {
+                    showToast(type === 'expense' ? 'تم تسجيل المصروف بنجاح' : 'تم إضافة الدخل بنجاح');
+                }
+            }
+
+            saveDatabase();
+            closeModal('transaction-modal');
+        }
+
+        function editTransaction(id) {
+            const tx = db.transactions.find(t => t.id === id);
+            if (!tx) return;
+            document.getElementById('tx-id').value = tx.id;
+            setTxFormType(tx.type);
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-category').value = tx.category;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-note').value = tx.note || '';
+            document.getElementById('tx-modal-title').textContent = 'تعديل العملية المالية';
+            openModal('transaction-modal');
+        }
+
+        function deleteTransaction(id) {
+            showCustomDialog('حذف العملية', 'هل أنت متأكد من حذف هذه العملية المالية؟', false, () => {
+                db.transactions = db.transactions.filter(t => t.id !== id);
+                saveDatabase();
+                showToast('تم حذف العملية');
+            });
+        }
+
+        function saveBudgetLimits(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            EXPENSE_CATEGORIES.forEach(cat => {
+                const val = parseFloat(formData.get(`budget_${cat.id}`)) || 0;
+                db.budgets[cat.id] = val;
+            });
+            saveDatabase();
+            closeModal('edit-budget-modal');
+            showToast('تم تحديث حدود الميزانية');
+        }
+
+        function createSavingGoal(e) {
+            e.preventDefault();
+            const name = document.getElementById('sav-name').value.trim();
+            const target = parseFloat(document.getElementById('sav-target').value);
+            const initial = parseFloat(document.getElementById('sav-initial').value) || 0;
+
+            db.savings.push({
+                id: 'sav_' + Date.now(),
+                name,
+                target,
+                deposited: initial,
+                withdrawn: 0
+            });
+            e.target.reset();
+            saveDatabase();
+            closeModal('new-saving-modal');
+            showToast('تم إنشاء صندوق الادخار');
+        }
+
+        function openSavingTxModal(id, action) {
+            document.getElementById('sav-tx-id').value = id;
+            document.getElementById('sav-tx-action').value = action;
+            document.getElementById('sav-tx-amount').value = '';
+            document.getElementById('sav-tx-title').textContent = action === 'deposit' ? 'إيداع في صندوق الادخار' : 'سحب من صندوق الادخار';
+            document.getElementById('sav-tx-submit-btn').className = action === 'deposit' 
+                ? 'w-full py-3.5 rounded-2xl bg-teal-600 text-white font-extrabold text-sm'
+                : 'w-full py-3.5 rounded-2xl bg-rose-500 text-white font-extrabold text-sm';
+            openModal('saving-tx-modal');
+        }
+
+        function processSavingTransaction(e) {
+            e.preventDefault();
+            const id = document.getElementById('sav-tx-id').value;
+            const action = document.getElementById('sav-tx-action').value;
+            const amount = parseFloat(document.getElementById('sav-tx-amount').value);
+
+            const sav = db.savings.find(s => s.id === id);
+            if (!sav || amount <= 0) return;
+
+            if (action === 'deposit') {
+                sav.deposited = Number(sav.deposited) + amount;
+                showToast('تم الإيداع في الادخار بنجاح');
+            } else {
+                const currentBalance = Number(sav.deposited) - Number(sav.withdrawn || 0);
+                if (amount > currentBalance) {
+                    showToast('الرصيد المتاح في الصندوق غير كافٍ');
+                    return;
+                }
+                sav.withdrawn = Number(sav.withdrawn || 0) + amount;
+                showToast('تم السحب من الادخار');
+            }
+
+            saveDatabase();
+            closeModal('saving-tx-modal');
+        }
+
+        function deleteSaving(id) {
+            showCustomDialog('حذف الصندوق', 'هل تريد حذف صندوق الادخار هذا؟', false, () => {
+                db.savings = db.savings.filter(s => s.id !== id);
+                saveDatabase();
+                showToast('تم حذف الصندوق');
+            });
+        }
+
+        function createFinancialGoal(e) {
+            e.preventDefault();
+            db.goals.push({
+                id: 'goal_' + Date.now(),
+                title: document.getElementById('goal-title').value.trim(),
+                metric: document.getElementById('goal-metric').value,
+                target: parseFloat(document.getElementById('goal-target').value),
+                deadline: document.getElementById('goal-deadline').value
+            });
+            e.target.reset();
+            saveDatabase();
+            closeModal('new-goal-modal');
+            showToast('تمت إضافة الهدف المالي');
+        }
+
+        function deleteGoal(id) {
+            db.goals = db.goals.filter(g => g.id !== id);
+            saveDatabase();
+            showToast('تم حذف الهدف');
+        }
+
+        function createInvestment(e) {
+            e.preventDefault();
+            db.investments.push({
+                id: 'inv_' + Date.now(),
+                name: document.getElementById('inv-name').value.trim(),
+                type: document.getElementById('inv-type').value,
+                invested: parseFloat(document.getElementById('inv-invested').value),
+                currentValue: parseFloat(document.getElementById('inv-current').value),
+                date: document.getElementById('inv-date').value
+            });
+            e.target.reset();
+            saveDatabase();
+            closeModal('new-invest-modal');
+            showToast('تمت إضافة الاستثمار للمحفظة');
+        }
+
+        function openUpdateInvestmentModal(id) {
+            const inv = db.investments.find(i => i.id === id);
+            if (!inv) return;
+            document.getElementById('upd-inv-id').value = inv.id;
+            document.getElementById('upd-inv-title').textContent = `تحديث: ${inv.name}`;
+            document.getElementById('upd-inv-invested').value = inv.invested;
+            document.getElementById('upd-inv-current').value = inv.currentValue;
+            openModal('update-invest-modal');
+        }
+
+        function submitInvestmentUpdate(e) {
+            e.preventDefault();
+            const id = document.getElementById('upd-inv-id').value;
+            const inv = db.investments.find(i => i.id === id);
+            if (!inv) return;
+            inv.invested = parseFloat(document.getElementById('upd-inv-invested').value);
+            inv.currentValue = parseFloat(document.getElementById('upd-inv-current').value);
+            saveDatabase();
+            closeModal('update-invest-modal');
+            showToast('تم تحديث قيمة الاستثمار');
+        }
+
+        function deleteInvestment(id) {
+            showCustomDialog('حذف الاستثمار', 'هل أنت متأكد من حذف هذا الأصل الاستثماري؟', false, () => {
+                db.investments = db.investments.filter(i => i.id !== id);
+                saveDatabase();
+                showToast('تم حذف الاستثمار');
+            });
+        }
+
+        function exportToCSV() {
+            let csv = '\uFEFF';
+            csv += 'النوع,التصنيف,المبلغ (ج.م),التاريخ,ملاحظات\n';
+            db.transactions.forEach(t => {
+                const typeAr = t.type === 'expense' ? 'مصروف' : 'دخل';
+                const cleanNote = (t.note || '').replace(/,/g, ' ');
+                csv += `${typeAr},${t.category},${t.amount},${t.date},${cleanNote}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `My_Finance_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير ملف Excel (CSV) بنجاح');
+        }
+
+        function downloadStandaloneApp() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'My-Finance.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('جاري تنزيل ملف التطبيق My-Finance.html');
+            } catch (e) {
+                console.error(e);
+                showToast('تعذر التنزيل المباشر');
+            }
+        }
+
+        function backupData() {
+            const dataStr = JSON.stringify(db, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `My_Finance_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تنزيل النسخة الاحتياطية');
+        }
+
+        function restoreData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && parsed.transactions) {
+                        db = parsed;
+                        saveDatabase();
+                        showToast('تمت استعادة البيانات بنجاح');
+                    } else {
+                        showToast('ملف النسخة الاحتياطية غير صالح');
+                    }
+                } catch (err) {
+                    showToast('خطأ في قراءة الملف');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function updateLiabilities() {
+            const val = parseFloat(document.getElementById('liabilities-input').value) || 0;
+            db.settings.liabilities = val;
+            saveDatabase();
+            showToast('تم تحديث قيمة الالتزامات');
+        }
+
+        function loadDemoData() {
+            showCustomDialog('البيانات التجريبية', 'سيتم استبدال البيانات الحالية ببيانات تجريبية توضيحية. هل تريد المتابعة؟', false, () => {
+                seedInitialDemoData();
+                showToast('تم تحميل البيانات التجريبية');
+            });
+        }
+
+        function confirmResetApp() {
+            showCustomDialog('مسح جميع البيانات', 'تحذير: سيتم حذف كافة المعاملات والمدخرات والاستثمارات نهائياً!', false, () => {
+                db.transactions = [];
+                db.savings = [];
+                db.investments = [];
+                db.goals = [];
+                db.wealthHistory = [];
+                db.settings.liabilities = 0;
+                saveDatabase();
+                showToast('تم تصفير جميع البيانات');
+            });
+        }
+
+        function setupPinPrompt() {
+            if (db.settings.pinCode) {
+                showCustomDialog('إلغاء قفل الحماية', 'هل تريد إزالة رمز الحماية PIN عن التطبيق؟', false, () => {
+                    db.settings.pinCode = null;
+                    saveDatabase();
+                    showToast('تم إلغاء قفل الحماية');
+                });
+            } else {
+                showCustomDialog('تعيين رمز مرور (PIN)', 'أدخل 4 أرقام لقفل التطبيق وحماية بياناتك:', true, (val) => {
+                    if (val && val.length === 4 && /^\d+$/.test(val)) {
+                        db.settings.pinCode = val;
+                        saveDatabase();
+                        showToast('تم تفعيل رمز الحماية بنجاح');
+                    } else {
+                        showToast('يرجى إدخال 4 أرقام صحيحة');
+                    }
+                });
+            }
+        }
+
+        function enterPin(digit) {
+            if (enteredPinBuffer.length >= 4) return;
+            enteredPinBuffer += digit;
+            updatePinDots();
+
+            if (enteredPinBuffer.length === 4) {
+                if (enteredPinBuffer === db.settings.pinCode) {
+                    setTimeout(() => {
+                        document.getElementById('lock-screen').classList.add('hidden');
+                        enteredPinBuffer = '';
+                        updatePinDots();
+                    }, 150);
+                } else {
+                    document.getElementById('lock-subtitle').textContent = 'رمز خاطئ! حاول مرة أخرى';
+                    document.getElementById('lock-subtitle').classList.add('text-rose-400');
+                    setTimeout(() => {
+                        enteredPinBuffer = '';
+                        updatePinDots();
+                        document.getElementById('lock-subtitle').textContent = 'أدخل رمز الحماية المكون من 4 أرقام للدخول';
+                        document.getElementById('lock-subtitle').classList.remove('text-rose-400');
+                    }, 600);
+                }
+            }
+        }
+
+        function clearPin() {
+            enteredPinBuffer = enteredPinBuffer.slice(0, -1);
+            updatePinDots();
+        }
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < enteredPinBuffer.length) {
+                    dot.classList.add('bg-emerald-500', 'scale-110');
+                } else {
+                    dot.classList.remove('bg-emerald-500', 'scale-110');
+                }
+            });
+        }
+
+        function simulateBiometric() {
+            showToast('جاري التحقق من البصمة...');
+            setTimeout(() => {
+                document.getElementById('lock-screen').classList.add('hidden');
+                enteredPinBuffer = '';
+                updatePinDots();
+            }, 500);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('active', 'text-emerald-600', 'dark:text-emerald-400');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('active', 'text-emerald-600', 'dark:text-emerald-400');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function toggleDarkMode() {
+            db.settings.darkMode = !db.settings.darkMode;
+            applyTheme();
+            saveDatabase();
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (db.settings.darkMode) {
+                html.classList.add('dark');
+                icon.className = 'ph ph-sun text-xl text-amber-400';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'ph ph-moon text-xl';
+            }
+        }
+
+        let dialogCallback = null;
+        function showCustomDialog(title, message, withInput, onConfirm) {
+            document.getElementById('dialog-title').textContent = title;
+            document.getElementById('dialog-message').textContent = message;
+            const inputEl = document.getElementById('dialog-input');
+            inputEl.value = '';
+            if (withInput) inputEl.classList.remove('hidden');
+            else inputEl.classList.add('hidden');
+
+            dialogCallback = onConfirm;
+            document.getElementById('dialog-confirm-btn').onclick = () => {
+                const val = inputEl.value;
+                closeCustomDialog();
+                if (dialogCallback) dialogCallback(val);
+            };
+            openModal('custom-dialog');
+        }
+
+        function closeCustomDialog() {
+            closeModal('custom-dialog');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDatabase();
+            applyTheme();
+
+            const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+            const now = new Date();
+            document.getElementById('current-month-label').textContent = `${monthsAr[now.getMonth()]} ${now.getFullYear()}`;
+
+            if (db.settings.pinCode) {
+                document.getElementById('lock-screen').classList.remove('hidden');
+            }
+
+            refreshAllUI();
+        });
+    </script>
+</body>
+</html>
